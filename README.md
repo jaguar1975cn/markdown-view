@@ -12,10 +12,20 @@ live reload on save, table of contents, find, zoom, light/dark theme, drag & dro
 
 Shortcuts: Ctrl+O open · F5 reload · Ctrl+F find · Ctrl+T contents · Ctrl+Shift+W page width (960 → 1200 → full) · Ctrl +/−/0 zoom · Alt+←/→ back/forward.
 
+## Install (Linux)
+
+    ./install.sh              # builds, installs to ~/.local, makes mdview the default for .md files
+    ./install.sh --system     # /usr/local (sudo); also --prefix DIR, --no-default, --no-build
+    ./install.sh --uninstall  # same prefix options apply
+
+Installs the binary, hicolor icons and a `mdview.desktop` entry, then runs
+`xdg-mime default mdview.desktop text/markdown`.
+
 ## Build
 
 Linux (Fedora): `sudo dnf install webkit2gtk4.1-devel gtk3-devel` (Debian/Ubuntu: `libwebkit2gtk-4.1-dev libgtk-3-dev`)
 then `cargo build --release` → `target/release/mdview`. Runtime needs `webkit2gtk4.1`.
 
-Windows: `cargo build --release` with the MSVC toolchain. Runtime needs WebView2
+Windows: `cargo build --release` with the MSVC toolchain (the icon in
+`assets/icons/mdview.ico` is embedded into the .exe by `build.rs`). Runtime needs WebView2
 (preinstalled on Windows 10/11).

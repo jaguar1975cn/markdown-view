@@ -250,6 +250,7 @@ fn main() -> anyhow::Result<()> {
 
     let window = WindowBuilder::new()
         .with_title(title_for(initial.as_deref()))
+        .with_window_icon(app_icon())
         .with_inner_size(LogicalSize::new(1100.0, 850.0))
         .build(&event_loop)?;
 
@@ -434,6 +435,22 @@ fn pick_file(window: &tao::window::Window, dir: Option<&Path>) -> Option<PathBuf
         dlg = dlg.set_directory(d);
     }
     dlg.pick_file()
+}
+
+/// Application icon embedded in the binary (also used as the .exe icon on Windows, see build.rs).
+const ICON_PNG: &[u8] = include_bytes!("../assets/icons/mdview-256.png");
+
+fn app_icon() -> Option<tao::window::Icon> {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(ICON_PNG));
+    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::ALPHA);
+    let mut reader = decoder.read_info().ok()?;
+    let mut buf = vec![0; reader.output_buffer_size()?];
+    let info = reader.next_frame(&mut buf).ok()?;
+    buf.truncate(info.buffer_size());
+    if info.color_type != png::ColorType::Rgba || info.bit_depth != png::BitDepth::Eight {
+        return None;
+    }
+    tao::window::Icon::from_rgba(buf, info.width, info.height).ok()
 }
 
 fn title_for(p: Option<&Path>) -> String {

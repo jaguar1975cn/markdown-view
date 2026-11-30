@@ -1281,6 +1281,7 @@ name = "mdview"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "dunce",
  "gtk",
  "mime_guess",
  "notify",

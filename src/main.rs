@@ -3,7 +3,7 @@
 mod render;
 
 use notify::{RecursiveMode, Watcher};
-use percent_encoding::{AsciiSet, CONTROLS, percent_decode_str, utf8_percent_encode};
+use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
 use serde::Deserialize;
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
@@ -60,35 +60,29 @@ fn app_asset(name: &str) -> Option<(&'static str, &'static str)> {
 
 // ---- path helpers (used by render.rs too) ----
 
-const PATH_SET: &AsciiSet = &CONTROLS
-    .add(b' ')
-    .add(b'"')
-    .add(b'#')
-    .add(b'%')
-    .add(b'<')
-    .add(b'>')
-    .add(b'?')
-    .add(b'`')
-    .add(b'{')
-    .add(b'}')
-    .add(b'\\')
-    .add(b'^')
-    .add(b'|');
+/// Everything except unreserved URL characters is escaped, including `/`, `\\` and `:`,
+/// so a whole filesystem path travels as one opaque URL segment and decodes back exactly.
+const PATH_SET: &AsciiSet = &NON_ALPHANUMERIC
+    .remove(b'-')
+    .remove(b'_')
+    .remove(b'.')
+    .remove(b'~');
 
 /// URL under which the local file `path` is served.
 pub fn abs_url(path: &Path) -> String {
-    let s = path.to_string_lossy().replace('\\', "/");
-    let s = s.trim_start_matches('/');
-    format!("/__abs/{}", utf8_percent_encode(s, PATH_SET))
+    format!(
+        "/__abs/{}",
+        utf8_percent_encode(&path.to_string_lossy(), PATH_SET)
+    )
 }
 
 fn path_from_abs_url(rest: &str) -> PathBuf {
-    let decoded = percent_decode_str(rest).decode_utf8_lossy().into_owned();
-    if cfg!(windows) {
-        PathBuf::from(decoded)
-    } else {
-        PathBuf::from(format!("/{decoded}"))
-    }
+    PathBuf::from(percent_decode_str(rest).decode_utf8_lossy().into_owned())
+}
+
+/// Canonicalize without Windows' `\\?\` verbatim prefix (which breaks URLs and looks odd in the UI).
+fn canonical(p: PathBuf) -> PathBuf {
+    dunce::canonicalize(&p).unwrap_or(p)
 }
 
 pub fn split_fragment(url: &str) -> (&str, Option<&str>) {
@@ -294,10 +288,7 @@ fn handle_protocol(state: &Shared, req: Request<Vec<u8>>) -> Response<Cow<'stati
 // ---- main ----
 
 fn main() -> anyhow::Result<()> {
-    let initial = std::env::args_os()
-        .nth(1)
-        .map(PathBuf::from)
-        .map(|p| std::fs::canonicalize(&p).unwrap_or(p));
+    let initial = std::env::args_os().nth(1).map(PathBuf::from).map(canonical);
 
     let state: Shared = Arc::new(Mutex::new(AppState {
         current: initial.clone(),
@@ -413,7 +404,7 @@ fn main() -> anyhow::Result<()> {
                     },
                 }
                 if let Some((p, anchor, push)) = navigate {
-                    let p = std::fs::canonicalize(&p).unwrap_or(p);
+                    let p = canonical(p);
                     let old = {
                         let mut st = state.lock().unwrap();
                         let old = st.current.clone();
@@ -577,4 +568,87 @@ fn watch(w: &mut Option<notify::RecommendedWatcher>, new: Option<&Path>, old: Op
         }
     }
     *WATCH_TARGET.lock().unwrap() = new.map(Path::to_path_buf);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn roundtrip(p: &str) {
+        let url = abs_url(Path::new(p));
+        let rest = url.strip_prefix("/__abs/").unwrap();
+        assert!(
+            !rest.contains('/') && !rest.contains('?') && !rest.contains('#'),
+            "{url}"
+        );
+        assert_eq!(path_from_abs_url(rest), PathBuf::from(p), "{url}");
+    }
+
+    #[test]
+    fn abs_url_roundtrips_unix_paths() {
+        roundtrip("/home/user/docs/img/a b#1?.png");
+        roundtrip("/tmp/中文/图片.png");
+    }
+
+    #[test]
+    fn abs_url_roundtrips_windows_paths() {
+        roundtrip(r"C:\Users\me\Downloads\img\gradient.png");
+        roundtrip(r"\\server\share\docs\x.png");
+        roundtrip(r"\\?\C:\very\long\path.png");
+    }
+
+    #[test]
+    fn split_fragment_strips_query_and_fragment() {
+        assert_eq!(split_fragment("a/b.md?x=1#sec"), ("a/b.md", Some("sec")));
+        assert_eq!(split_fragment("b.md"), ("b.md", None));
+    }
+
+    #[test]
+    fn resolve_local_relative_and_file_url() {
+        let base = std::env::temp_dir();
+        assert_eq!(
+            resolve_local("img/a%20b.png", Some(&base)),
+            Some(base.join("img/a b.png"))
+        );
+        #[cfg(unix)]
+        assert_eq!(
+            resolve_local("file:///etc/hosts", None),
+            Some(PathBuf::from("/etc/hosts"))
+        );
+        #[cfg(windows)]
+        assert_eq!(
+            resolve_local("file:///C:/x/y.png", None),
+            Some(PathBuf::from("C:/x/y.png"))
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn canonical_has_no_verbatim_prefix() {
+        let p = canonical(std::env::current_dir().unwrap());
+        assert!(!p.to_string_lossy().starts_with(r"\\?\"), "{}", p.display());
+    }
+
+    #[test]
+    fn protocol_serves_abs_image_url() {
+        let dir = std::env::temp_dir().join("mdview test dir");
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = canonical(dir.clone()).join("pic #1.png");
+        std::fs::write(&file, b"\x89PNG-test").unwrap();
+        let state: Shared = Arc::new(Mutex::new(AppState::default()));
+        let uri = format!("{START_URL}{}", abs_url(&file).trim_start_matches('/'));
+        let resp = handle_protocol(&state, Request::get(uri.as_str()).body(Vec::new()).unwrap());
+        assert_eq!(resp.status(), StatusCode::OK, "{uri}");
+        assert_eq!(resp.headers()[CONTENT_TYPE], "image/png");
+        assert_eq!(&resp.body()[..], b"\x89PNG-test");
+        let _ = std::fs::remove_file(&file);
+    }
+
+    #[test]
+    fn scheme_detection() {
+        assert!(has_scheme("https://x.org"));
+        assert!(has_scheme("mailto:a@b.c"));
+        assert!(!has_scheme("C:/x.md"));
+        assert!(!has_scheme("docs/x.md"));
+    }
 }

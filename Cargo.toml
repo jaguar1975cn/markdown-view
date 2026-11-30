@@ -1,0 +1,30 @@
+[package]
+name = "mdview"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+mime_guess = "2.0.5"
+notify = "9.0.0"
+open = "5.4.5"
+percent-encoding = "2.3.2"
+pulldown-cmark = "0.13.6"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tao = "0.38.0"
+wry = "0.58.2"
+
+# Linux: GTK is owned by tao on the main thread, so the file dialog uses it directly.
+# (rfd's GTK backend spawns its own GTK thread, which deadlocks against tao.)
+[target.'cfg(not(any(target_os = "windows", target_os = "macos")))'.dependencies]
+gtk = "0.19"
+
+[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
+rfd = "0.18.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

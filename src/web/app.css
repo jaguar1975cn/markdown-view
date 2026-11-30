@@ -1,0 +1,138 @@
+:root {
+  --bar-bg: #f6f8fa;
+  --bar-fg: #1f2328;
+  --bar-border: #d0d7de;
+  --btn-hover: #eaeef2;
+  --page-bg: #ffffff;
+  --muted: #59636e;
+  --accent: #0969da;
+  --mark: #fff8c5;
+  --mark-current: #ffd33d;
+}
+:root[data-theme="dark"] {
+  --bar-bg: #151b23;
+  --bar-fg: #f0f6fc;
+  --bar-border: #3d444d;
+  --btn-hover: #262c36;
+  --page-bg: #0d1117;
+  --muted: #9198a1;
+  --accent: #4493f8;
+  --mark: #bb800966;
+  --mark-current: #bb8009;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--page-bg); color: var(--bar-fg); }
+body {
+  display: flex; flex-direction: column; overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+}
+#toolbar, #findbar {
+  display: flex; align-items: center; gap: 4px; padding: 4px 8px;
+  background: var(--bar-bg); border-bottom: 1px solid var(--bar-border);
+  font-size: 13px; flex: none; user-select: none;
+}
+#findbar[hidden] { display: none; }
+#toolbar button, #findbar button, #overlay-bar button {
+  font: inherit; color: var(--bar-fg); background: transparent;
+  border: 1px solid transparent; border-radius: 6px; padding: 3px 8px; cursor: pointer; min-width: 28px;
+}
+#toolbar button:hover:not(:disabled), #findbar button:hover, #overlay-bar button:hover {
+  background: var(--btn-hover); border-color: var(--bar-border);
+}
+#toolbar button:disabled { opacity: .35; cursor: default; }
+#toolbar button.active { background: var(--btn-hover); border-color: var(--bar-border); }
+#doc-path { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; margin-left: 6px; }
+#zoom-level { color: var(--muted); min-width: 40px; text-align: center; }
+.spacer { flex: 1; }
+#find-input {
+  font: inherit; padding: 3px 8px; border-radius: 6px; width: 260px;
+  border: 1px solid var(--bar-border); background: var(--page-bg); color: var(--bar-fg);
+}
+#find-status { color: var(--muted); min-width: 70px; }
+
+#layout { flex: 1; display: flex; min-height: 0; }
+#toc {
+  width: 260px; flex: none; overflow: auto; padding: 12px 8px 24px;
+  border-right: 1px solid var(--bar-border); background: var(--bar-bg); font-size: 13px;
+}
+#toc[hidden] { display: none; }
+#toc a { display: block; color: var(--bar-fg); text-decoration: none; padding: 3px 6px; border-radius: 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#toc a:hover { background: var(--btn-hover); }
+#toc .empty { color: var(--muted); padding: 6px; }
+#scroller { flex: 1; overflow: auto; min-width: 0; }
+.markdown-body {
+  max-width: 960px; margin: 0 auto; padding: 32px 48px 80px;
+  background: transparent !important;
+}
+@media (max-width: 767px) { .markdown-body { padding: 16px; } }
+
+/* welcome / error */
+.welcome { text-align: center; color: var(--muted); padding-top: 12vh; }
+.welcome h1 { border: none !important; color: var(--bar-fg); }
+.welcome kbd { font-size: 12px; }
+.welcome .drop-hint { margin-top: 24px; border: 2px dashed var(--bar-border); border-radius: 12px; padding: 40px; }
+.load-error { color: #d1242f; border: 1px solid #d1242f; border-radius: 6px; padding: 12px 16px; }
+
+/* mermaid */
+.mermaid-box {
+  position: relative; margin: 0 0 16px; padding: 12px; text-align: center;
+  border: 1px solid var(--bar-border); border-radius: 6px; cursor: zoom-in; overflow: auto;
+  background: var(--page-bg);
+}
+.mermaid-box:hover { border-color: var(--accent); }
+.mermaid-box svg { max-width: 100%; height: auto; }
+.mermaid-box .hint {
+  position: absolute; top: 6px; right: 8px; font-size: 11px; color: var(--muted);
+  opacity: 0; transition: opacity .15s; pointer-events: none;
+}
+.mermaid-box:hover .hint { opacity: 1; }
+.mermaid-error { text-align: left; color: #d1242f; white-space: pre-wrap; font-size: 12px; cursor: default; }
+
+/* images */
+.markdown-body img.zoomable { cursor: zoom-in; }
+.markdown-body img.broken { outline: 1px dashed #d1242f; min-width: 24px; min-height: 24px; }
+
+/* overlay */
+#overlay {
+  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column;
+  background: var(--page-bg);
+}
+#overlay[hidden] { display: none; }
+#overlay-bar { display: flex; align-items: center; gap: 4px; padding: 6px 10px; font-size: 13px;
+  color: var(--muted); background: var(--bar-bg); border-bottom: 1px solid var(--bar-border); }
+#overlay-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; cursor: grab; }
+#overlay-stage:active { cursor: grabbing; }
+#overlay-stage > svg { width: 100% !important; height: 100% !important; max-width: none !important; display: block; }
+
+/* find highlights */
+mark.mdv-find { background: var(--mark); color: inherit; padding: 0; border-radius: 2px; }
+mark.mdv-find.current { background: var(--mark-current); }
+
+/* code copy button */
+.markdown-body pre { position: relative; }
+.copy-btn {
+  position: absolute; top: 6px; right: 6px; font-size: 12px; padding: 2px 8px; border-radius: 6px;
+  border: 1px solid var(--bar-border); background: var(--bar-bg); color: var(--bar-fg);
+  opacity: 0; transition: opacity .15s; cursor: pointer;
+}
+.markdown-body pre:hover .copy-btn { opacity: 1; }
+.markdown-body pre code.hljs { padding: 0; background: transparent; }
+
+@media print {
+  #toolbar, #findbar, #toc { display: none !important; }
+  body { overflow: visible; display: block; }
+  #scroller { overflow: visible; }
+}
+
+/* GitHub-like details pulldown-cmark doesn't emit classes for */
+.markdown-body li:has(> input[type="checkbox"]) { list-style: none; }
+.markdown-body li > input[type="checkbox"] { margin: 0 .3em .25em -1.4em; vertical-align: middle; }
+.markdown-body .markdown-alert-title svg { margin-right: 8px; fill: currentColor; }
+.markdown-body .footnote-definition { font-size: 85%; color: var(--muted); display: flex; gap: 6px; }
+.markdown-body .footnote-definition p { margin: 0; }
+
+/* page width levels (toolbar toggle): 960 (default) -> 1200 -> full */
+body.width-wide .markdown-body { max-width: 1200px; }
+body.width-full .markdown-body { max-width: none; padding-left: 32px; padding-right: 32px; }
+#btn-width { min-width: 64px; }

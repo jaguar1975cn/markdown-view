@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markdown Viewer</title>
+<link id="gh-light" rel="stylesheet" href="/__app/gh-light.css">
+<link id="gh-dark" rel="stylesheet" href="/__app/gh-dark.css" disabled>
+<link id="hl-light" rel="stylesheet" href="/__app/hl-light.css">
+<link id="hl-dark" rel="stylesheet" href="/__app/hl-dark.css" disabled>
+<link rel="stylesheet" href="/__app/app.css">
+</head>
+<body>
+<header id="toolbar">
+  <button id="btn-back" title="Back (Alt+Left)" disabled>&#8592;</button>
+  <button id="btn-fwd" title="Forward (Alt+Right)" disabled>&#8594;</button>
+  <button id="btn-open" title="Open file (Ctrl+O)">Open…</button>
+  <button id="btn-reload" title="Reload (F5)">&#10227;</button>
+  <span id="doc-path" title=""></span>
+  <span class="spacer"></span>
+  <button id="btn-toc" title="Table of contents (Ctrl+T)">&#9776;</button>
+  <button id="btn-find" title="Find (Ctrl+F)">&#128269;</button>
+  <button id="btn-width" title="Page width (Ctrl+Shift+W)">&#8596; 960</button>
+  <button id="btn-zoom-out" title="Zoom out (Ctrl+-)">A&#8722;</button>
+  <span id="zoom-level">100%</span>
+  <button id="btn-zoom-in" title="Zoom in (Ctrl+=)">A+</button>
+  <button id="btn-theme" title="Theme: auto / light / dark">&#9680;</button>
+</header>
+<div id="findbar" hidden>
+  <input id="find-input" type="search" placeholder="Find in document…" autocomplete="off">
+  <button id="find-prev" title="Previous (Shift+Enter)">&#8593;</button>
+  <button id="find-next" title="Next (Enter)">&#8595;</button>
+  <span id="find-status"></span>
+  <button id="find-close" title="Close (Esc)">&#10005;</button>
+</div>
+<div id="layout">
+  <nav id="toc" hidden></nav>
+  <main id="scroller">
+    <article id="content" class="markdown-body"></article>
+  </main>
+</div>
+<div id="overlay" hidden>
+  <div id="overlay-bar">
+    <span>Scroll to zoom · drag to pan · double-click to zoom in</span>
+    <span class="spacer"></span>
+    <button id="ov-zoom-in" title="Zoom in">+</button>
+    <button id="ov-zoom-out" title="Zoom out">&#8722;</button>
+    <button id="ov-reset" title="Fit to window (0)">Fit</button>
+    <button id="ov-close" title="Close (Esc)">&#10005;</button>
+  </div>
+  <div id="overlay-stage"></div>
+</div>
+<script src="/__app/highlight.min.js"></script>
+<script src="/__app/svg-pan-zoom.min.js"></script>
+<script src="/__app/mermaid.min.js"></script>
+<script src="/__app/app.js"></script>
+</body>
+</html>

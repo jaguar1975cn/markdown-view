@@ -1,0 +1,6 @@
+# Vendored, minified web assets: exclude from language stats and text diffs
+assets/*.js  linguist-vendored -diff
+assets/*.css linguist-vendored -diff
+*.png binary
+*.ico binary
+*.sh text eol=lf

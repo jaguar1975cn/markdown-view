@@ -2,6 +2,13 @@
 name = "mdview"
 version = "0.1.0"
 edition = "2024"
+description = "Desktop Markdown viewer with Mermaid diagrams, built on the system webview"
+license = "MIT"
+authors = ["James Zeng <james.zeng@gmail.com>"]
+repository = "https://github.com/jaguar1975cn/markdown-view"
+readme = "README.md"
+keywords = ["markdown", "viewer", "mermaid", "webview", "desktop"]
+categories = ["text-processing", "gui"]
 
 [dependencies]
 anyhow = "1.0.105"

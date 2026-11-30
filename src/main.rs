@@ -25,7 +25,9 @@ const START_URL: &str = "http://mdv.localhost/";
 #[cfg(not(windows))]
 const START_URL: &str = "mdv://localhost/";
 
-const MD_EXTS: &[&str] = &["md", "markdown", "mdown", "mkd", "mkdn", "mdwn", "mdx", "txt"];
+const MD_EXTS: &[&str] = &[
+    "md", "markdown", "mdown", "mkd", "mkdn", "mdwn", "mdx", "txt",
+];
 
 // ---- embedded web assets ----
 const INDEX_HTML: &str = include_str!("web/index.html");
@@ -59,8 +61,19 @@ fn app_asset(name: &str) -> Option<(&'static str, &'static str)> {
 // ---- path helpers (used by render.rs too) ----
 
 const PATH_SET: &AsciiSet = &CONTROLS
-    .add(b' ').add(b'"').add(b'#').add(b'%').add(b'<').add(b'>')
-    .add(b'?').add(b'`').add(b'{').add(b'}').add(b'\\').add(b'^').add(b'|');
+    .add(b' ')
+    .add(b'"')
+    .add(b'#')
+    .add(b'%')
+    .add(b'<')
+    .add(b'>')
+    .add(b'?')
+    .add(b'`')
+    .add(b'{')
+    .add(b'}')
+    .add(b'\\')
+    .add(b'^')
+    .add(b'|');
 
 /// URL under which the local file `path` is served.
 pub fn abs_url(path: &Path) -> String {
@@ -71,7 +84,11 @@ pub fn abs_url(path: &Path) -> String {
 
 fn path_from_abs_url(rest: &str) -> PathBuf {
     let decoded = percent_decode_str(rest).decode_utf8_lossy().into_owned();
-    if cfg!(windows) { PathBuf::from(decoded) } else { PathBuf::from(format!("/{decoded}")) }
+    if cfg!(windows) {
+        PathBuf::from(decoded)
+    } else {
+        PathBuf::from(format!("/{decoded}"))
+    }
 }
 
 pub fn split_fragment(url: &str) -> (&str, Option<&str>) {
@@ -99,10 +116,10 @@ pub fn resolve_local(raw: &str, base_dir: Option<&Path>) -> Option<PathBuf> {
             s.remove(0);
         }
     }
-    if let Some(stripped) = s.strip_prefix("~/") {
-        if let Some(home) = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }) {
-            return Some(PathBuf::from(home).join(stripped));
-        }
+    if let Some(stripped) = s.strip_prefix("~/")
+        && let Some(home) = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+    {
+        return Some(PathBuf::from(home).join(stripped));
     }
     let p = PathBuf::from(&s);
     if p.is_absolute() {
@@ -125,7 +142,9 @@ fn has_scheme(url: &str) -> bool {
         Some(i) if i > 1 => {
             let sch = &url[..i];
             sch.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
-                && sch.chars().all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c))
+                && sch
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c))
         }
         _ => false,
     }
@@ -175,7 +194,10 @@ fn doc_json(state: &Shared) -> String {
             let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
             (render::render(text, base), None)
         }
-        Err(e) => (String::new(), Some(format!("Cannot read {}: {e}", path.display()))),
+        Err(e) => (
+            String::new(),
+            Some(format!("Cannot read {}: {e}", path.display())),
+        ),
     };
     serde_json::json!({
         "empty": false,
@@ -190,7 +212,11 @@ fn doc_json(state: &Shared) -> String {
     .to_string()
 }
 
-fn respond(status: StatusCode, mime: &str, body: Cow<'static, [u8]>) -> Response<Cow<'static, [u8]>> {
+fn respond(
+    status: StatusCode,
+    mime: &str,
+    body: Cow<'static, [u8]>,
+) -> Response<Cow<'static, [u8]>> {
     Response::builder()
         .status(status)
         .header(CONTENT_TYPE, mime)
@@ -206,44 +232,77 @@ fn serve_file(path: &Path) -> Response<Cow<'static, [u8]>> {
             let mime = mime_guess::from_path(path).first_or_octet_stream();
             respond(StatusCode::OK, mime.essence_str(), Cow::Owned(data))
         }
-        Err(_) => respond(StatusCode::NOT_FOUND, "text/plain", Cow::Borrowed(b"not found")),
+        Err(_) => respond(
+            StatusCode::NOT_FOUND,
+            "text/plain",
+            Cow::Borrowed(b"not found"),
+        ),
     }
 }
 
 fn handle_protocol(state: &Shared, req: Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
     let path = req.uri().path().to_string();
     if path == "/" || path == "/index.html" {
-        return respond(StatusCode::OK, "text/html; charset=utf-8", Cow::Borrowed(INDEX_HTML.as_bytes()));
+        return respond(
+            StatusCode::OK,
+            "text/html; charset=utf-8",
+            Cow::Borrowed(INDEX_HTML.as_bytes()),
+        );
     }
     if path == "/__doc" {
-        return respond(StatusCode::OK, "application/json; charset=utf-8", Cow::Owned(doc_json(state).into_bytes()));
+        return respond(
+            StatusCode::OK,
+            "application/json; charset=utf-8",
+            Cow::Owned(doc_json(state).into_bytes()),
+        );
     }
     if let Some(name) = path.strip_prefix("/__app/") {
         return match app_asset(name) {
             Some((body, mime)) => respond(StatusCode::OK, mime, Cow::Borrowed(body.as_bytes())),
-            None => respond(StatusCode::NOT_FOUND, "text/plain", Cow::Borrowed(b"not found")),
+            None => respond(
+                StatusCode::NOT_FOUND,
+                "text/plain",
+                Cow::Borrowed(b"not found"),
+            ),
         };
     }
     if let Some(rest) = path.strip_prefix("/__abs/") {
         return serve_file(&path_from_abs_url(rest));
     }
     // Anything else: relative to the current document's directory (raw HTML <img src="..."> etc.)
-    let base = state.lock().unwrap().current.as_ref().and_then(|p| p.parent().map(Path::to_path_buf));
+    let base = state
+        .lock()
+        .unwrap()
+        .current
+        .as_ref()
+        .and_then(|p| p.parent().map(Path::to_path_buf));
     match base {
         Some(dir) => {
-            let rel = percent_decode_str(path.trim_start_matches('/')).decode_utf8_lossy().into_owned();
+            let rel = percent_decode_str(path.trim_start_matches('/'))
+                .decode_utf8_lossy()
+                .into_owned();
             serve_file(&dir.join(rel))
         }
-        None => respond(StatusCode::NOT_FOUND, "text/plain", Cow::Borrowed(b"not found")),
+        None => respond(
+            StatusCode::NOT_FOUND,
+            "text/plain",
+            Cow::Borrowed(b"not found"),
+        ),
     }
 }
 
 // ---- main ----
 
 fn main() -> anyhow::Result<()> {
-    let initial = std::env::args_os().nth(1).map(PathBuf::from).map(|p| std::fs::canonicalize(&p).unwrap_or(p));
+    let initial = std::env::args_os()
+        .nth(1)
+        .map(PathBuf::from)
+        .map(|p| std::fs::canonicalize(&p).unwrap_or(p));
 
-    let state: Shared = Arc::new(Mutex::new(AppState { current: initial.clone(), ..Default::default() }));
+    let state: Shared = Arc::new(Mutex::new(AppState {
+        current: initial.clone(),
+        ..Default::default()
+    }));
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
@@ -258,7 +317,9 @@ fn main() -> anyhow::Result<()> {
     let ipc_proxy = proxy.clone();
     let drop_proxy = proxy.clone();
     let builder = WebViewBuilder::new()
-        .with_custom_protocol(PROTOCOL.into(), move |_id, req| handle_protocol(&proto_state, req))
+        .with_custom_protocol(PROTOCOL.into(), move |_id, req| {
+            handle_protocol(&proto_state, req)
+        })
         .with_ipc_handler(move |req: Request<String>| {
             let _ = ipc_proxy.send_event(UserEvent::Ipc(req.into_body()));
         })
@@ -301,7 +362,10 @@ fn main() -> anyhow::Result<()> {
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
         match event {
-            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => *control_flow = ControlFlow::Exit,
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                ..
+            } => *control_flow = ControlFlow::Exit,
             Event::UserEvent(ev) => {
                 let mut navigate: Option<(PathBuf, Option<String>, bool)> = None; // (path, anchor, push_history)
                 match ev {
@@ -311,7 +375,12 @@ fn main() -> anyhow::Result<()> {
                     UserEvent::Open(p) => navigate = Some((p, None, true)),
                     UserEvent::Ipc(msg) => match serde_json::from_str::<IpcMsg>(&msg) {
                         Ok(IpcMsg::OpenDialog) => {
-                            let dir = state.lock().unwrap().current.as_ref().and_then(|p| p.parent().map(Path::to_path_buf));
+                            let dir = state
+                                .lock()
+                                .unwrap()
+                                .current
+                                .as_ref()
+                                .and_then(|p| p.parent().map(Path::to_path_buf));
                             if let Some(p) = pick_file(&window, dir.as_deref()) {
                                 navigate = Some((p, None, true));
                             }
@@ -349,10 +418,10 @@ fn main() -> anyhow::Result<()> {
                         let mut st = state.lock().unwrap();
                         let old = st.current.clone();
                         if push {
-                            if let Some(cur) = st.current.take() {
-                                if cur != p {
-                                    st.back.push(cur);
-                                }
+                            if let Some(cur) = st.current.take()
+                                && cur != p
+                            {
+                                st.back.push(cur);
                             }
                             st.forward.clear();
                         }
@@ -378,7 +447,12 @@ fn handle_link(state: &Shared, href: &str) -> Option<(PathBuf, Option<String>, b
         let _ = open::that_detached(href);
         return None;
     }
-    let base = state.lock().unwrap().current.as_ref().and_then(|p| p.parent().map(Path::to_path_buf));
+    let base = state
+        .lock()
+        .unwrap()
+        .current
+        .as_ref()
+        .and_then(|p| p.parent().map(Path::to_path_buf));
     let (raw, frag) = split_fragment(href);
     let path = resolve_local(raw, base.as_deref())?;
     if is_markdown(&path) && path.is_file() {
@@ -420,7 +494,11 @@ fn pick_file(window: &tao::window::Window, dir: Option<&Path>) -> Option<PathBuf
         dlg.set_current_folder(d);
     }
     // run() spins a nested GTK main loop on this thread, so the window keeps repainting.
-    let picked = if dlg.run() == gtk::ResponseType::Accept { dlg.filename() } else { None };
+    let picked = if dlg.run() == gtk::ResponseType::Accept {
+        dlg.filename()
+    } else {
+        None
+    };
     dlg.destroy();
     picked
 }
@@ -469,10 +547,13 @@ fn make_watcher(proxy: EventLoopProxy<UserEvent>) -> Option<notify::RecommendedW
                 return;
             }
             let target = WATCH_TARGET.lock().unwrap().clone();
-            if let Some(t) = target {
-                if ev.paths.iter().any(|p| p == &t || p.file_name() == t.file_name()) {
-                    let _ = proxy.send_event(UserEvent::FileChanged);
-                }
+            if let Some(t) = target
+                && ev
+                    .paths
+                    .iter()
+                    .any(|p| p == &t || p.file_name() == t.file_name())
+            {
+                let _ = proxy.send_event(UserEvent::FileChanged);
             }
         }
     })

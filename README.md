@@ -1,5 +1,7 @@
 # mdview — desktop Markdown viewer (Rust)
 
+[![CI](https://github.com/jaguar1975cn/markdown-view/actions/workflows/ci.yml/badge.svg)](https://github.com/jaguar1975cn/markdown-view/actions/workflows/ci.yml)
+
 Uses the OS webview (WebKitGTK on Linux, WebView2 on Windows) — no installed browser needed.
 All JS/CSS (mermaid, svg-pan-zoom, highlight.js, GitHub styles) is embedded in the binary.
 
@@ -29,3 +31,12 @@ then `cargo build --release` → `target/release/mdview`. Runtime needs `webkit2
 Windows: `cargo build --release` with the MSVC toolchain (the icon in
 `assets/icons/mdview.ico` is embedded into the .exe by `build.rs`). Runtime needs WebView2
 (preinstalled on Windows 10/11).
+
+Prebuilt Linux and Windows binaries are produced by GitHub Actions for every push
+(download them from the workflow run's artifacts); pushing a `v*` tag publishes a release.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Bundled third-party web assets (mermaid, svg-pan-zoom,
+highlight.js, github-markdown-css) keep their own licenses; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

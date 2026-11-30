@@ -65,11 +65,26 @@ pub fn render(markdown: &str, base_dir: Option<&Path>) -> String {
             }
             let base = slugify(&text);
             let n = used.entry(base.clone()).or_insert(0);
-            let slug = if *n == 0 { base.clone() } else { format!("{base}-{n}") };
+            let slug = if *n == 0 {
+                base.clone()
+            } else {
+                format!("{base}-{n}")
+            };
             *n += 1;
-            if let Event::Start(Tag::Heading { level, classes, attrs, .. }) = std::mem::replace(&mut events[i], Event::SoftBreak) {
+            if let Event::Start(Tag::Heading {
+                level,
+                classes,
+                attrs,
+                ..
+            }) = std::mem::replace(&mut events[i], Event::SoftBreak)
+            {
                 let level: HeadingLevel = level;
-                events[i] = Event::Start(Tag::Heading { level, id: Some(CowStr::from(slug)), classes, attrs });
+                events[i] = Event::Start(Tag::Heading {
+                    level,
+                    id: Some(CowStr::from(slug)),
+                    classes,
+                    attrs,
+                });
             }
         }
         i += 1;
@@ -77,10 +92,10 @@ pub fn render(markdown: &str, base_dir: Option<&Path>) -> String {
 
     // Rewrite local image paths.
     for ev in events.iter_mut() {
-        if let Event::Start(Tag::Image { dest_url, .. }) = ev {
-            if let Some(new) = rewrite_image_url(dest_url, base_dir) {
-                *dest_url = CowStr::from(new);
-            }
+        if let Event::Start(Tag::Image { dest_url, .. }) = ev
+            && let Some(new) = rewrite_image_url(dest_url, base_dir)
+        {
+            *dest_url = CowStr::from(new);
         }
     }
 
